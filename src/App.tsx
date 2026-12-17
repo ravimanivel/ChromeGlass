@@ -16,6 +16,7 @@ import {
   TabInfo,
   TransparencyMode,
   TransparencySettings,
+  UpdateStatus,
   WindowStateInfo,
 } from '../shared/types';
 import { TabBar } from './components/TabBar';
@@ -48,6 +49,7 @@ export const App: React.FC = () => {
   const [profiles, setProfiles] = useState<BrowserProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>('default');
   const [extensions, setExtensions] = useState<InstalledExtension[]>([]);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [passwordPrompt, setPasswordPrompt] = useState<PasswordPromptPayload | null>(null);
   const [passwordPopoverOpen, setPasswordPopoverOpen] = useState(false);
@@ -97,7 +99,8 @@ export const App: React.FC = () => {
       window.chromeGlass.downloadsList(),
       window.chromeGlass.profilesList(),
       window.chromeGlass.extensionsList(),
-    ]).then(([tabState, loadedSettings, winState, bmList, dlList, profState, extList]) => {
+      window.chromeGlass.updaterGetStatus(),
+    ]).then(([tabState, loadedSettings, winState, bmList, dlList, profState, extList, updStatus]) => {
       if (!mounted) return;
       setTabs(tabState.tabs);
       setTabGroups(tabState.groups || []);
@@ -109,6 +112,7 @@ export const App: React.FC = () => {
       setProfiles(profState.profiles);
       setActiveProfileId(profState.activeProfileId);
       setExtensions(extList);
+      setUpdateStatus(updStatus);
     });
 
     const unsubTabs = window.chromeGlass.onTabsUpdated((data) => {
@@ -151,6 +155,9 @@ export const App: React.FC = () => {
     const unsubExt = window.chromeGlass.onExtensionsUpdated((list) => {
       setExtensions(list);
     });
+    const unsubUpdater = window.chromeGlass.onUpdaterStatus((status) => {
+      setUpdateStatus(status);
+    });
 
     return () => {
       mounted = false;
@@ -163,6 +170,7 @@ export const App: React.FC = () => {
       unsubPwdPrompt();
       unsubProfile();
       unsubExt();
+      unsubUpdater();
     };
   }, [refreshBookmarks]);
 
@@ -631,6 +639,7 @@ export const App: React.FC = () => {
           <SettingsPage
             settings={settings}
             diagnostics={windowState?.transparencyDiagnostics ?? null}
+            updateStatus={updateStatus}
             profiles={profiles}
             activeProfileId={activeProfileId}
             transparencyQuantity={transparencyQuantity}
@@ -1061,6 +1070,7 @@ export const App: React.FC = () => {
       {appMenuOpen && (
         <BrowserMenu
           settings={settings}
+          updateStatus={updateStatus}
           zoomFactor={activeTab?.zoomFactor ?? 1.0}
           onClose={() => setAppMenuOpen(false)}
           onNewTab={() => window.chromeGlass.tabCreate(INTERNAL_URLS.NEWTAB, { active: true })}

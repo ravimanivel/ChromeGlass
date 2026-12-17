@@ -30,10 +30,12 @@ import {
   HistoryItem,
   INTERNAL_URLS,
   RecentlyClosedTab,
+  UpdateStatus,
 } from '../../shared/types';
 
 interface BrowserMenuProps {
   settings: BrowserSettings;
+  updateStatus: UpdateStatus | null;
   zoomFactor: number;
   onClose: () => void;
   onNewTab: () => void;
@@ -58,6 +60,7 @@ interface BrowserMenuProps {
 
 export const BrowserMenu: React.FC<BrowserMenuProps> = ({
   settings,
+  updateStatus,
   zoomFactor,
   onClose,
   onNewTab,
@@ -399,6 +402,30 @@ export const BrowserMenu: React.FC<BrowserMenuProps> = ({
 
         {/* Main Chrome-Style App Menu */}
         <div className="chrome-app-menu glass-panel">
+          {/* Update Available Banner inside Menu */}
+          {updateStatus && (updateStatus.phase === 'available' || updateStatus.phase === 'downloaded') && (
+            <button
+              type="button"
+              className="cg-btn primary"
+              style={{ justifyContent: 'center', width: '100%' }}
+              onClick={() =>
+                run(() => {
+                  if (updateStatus.phase === 'downloaded') {
+                    window.chromeGlass.updaterInstall();
+                  } else {
+                    window.chromeGlass.updaterDownload();
+                    onOpenInternal(INTERNAL_URLS.SETTINGS);
+                  }
+                })
+              }
+            >
+              <Download size={13} />
+              {updateStatus.phase === 'downloaded'
+                ? `Restart to install v${updateStatus.latestVersion}`
+                : `Update available: v${updateStatus.latestVersion}`}
+            </button>
+          )}
+
           {/* Top 3 Quick Action Tiles */}
           <div className="chrome-menu-tiles">
             <button type="button" className="chrome-menu-tile" onClick={() => run(onNewTab)}>
@@ -628,6 +655,23 @@ export const BrowserMenu: React.FC<BrowserMenuProps> = ({
               </span>
               <span className="cg-menu-label">Developer tools</span>
               <span className="cg-menu-shortcut">F12</span>
+            </button>
+
+            <button
+              type="button"
+              className="cg-menu-item"
+              onMouseEnter={() => setActiveSubmenu('none')}
+              onClick={() =>
+                run(() => {
+                  window.chromeGlass.updaterCheck();
+                  onOpenInternal(INTERNAL_URLS.SETTINGS);
+                })
+              }
+            >
+              <span className="cg-menu-icon">
+                <Download size={14} />
+              </span>
+              <span className="cg-menu-label">Check for updates</span>
             </button>
           </div>
 

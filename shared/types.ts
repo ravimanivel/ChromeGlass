@@ -96,6 +96,7 @@ export interface BrowserSettings {
   blockThirdPartyCookies: boolean;
   doNotTrack: boolean;
   launchAtStartup: boolean;
+  autoCheckUpdates: boolean;
   startupPage: StartupPageMode;
   startupUrl: string;
   startupUrls: string[];
@@ -180,6 +181,30 @@ export interface DetectedBrowserSource {
   profileName: string;
   bookmarksPath: string;
   bookmarkCount: number;
+}
+
+export type UpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'up-to-date'
+  | 'downloading'
+  | 'downloaded'
+  | 'error';
+
+export interface UpdateStatus {
+  phase: UpdatePhase;
+  currentVersion: string;
+  latestVersion?: string;
+  releaseName?: string;
+  releaseNotes?: string;
+  releaseUrl?: string;
+  downloadUrl?: string;
+  assetName?: string;
+  downloadProgress?: number; // 0 to 100
+  downloadedPath?: string;
+  error?: string;
+  checkedAt?: number;
 }
 
 export interface HistoryItem {
@@ -355,6 +380,7 @@ export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
   blockThirdPartyCookies: false,
   doNotTrack: true,
   launchAtStartup: false,
+  autoCheckUpdates: true,
   startupPage: 'restore',
   startupUrl: 'chrome-glass://newtab',
   startupUrls: ['https://www.google.com'],
@@ -476,6 +502,12 @@ export interface ChromeGlassAPI {
   importDetectBrowsers: () => Promise<DetectedBrowserSource[]>;
   importFromBrowser: (sourceId: string) => Promise<{ imported: number; browserName: string }>;
 
+  // Updates
+  updaterGetStatus: () => Promise<UpdateStatus>;
+  updaterCheck: () => Promise<UpdateStatus>;
+  updaterDownload: () => Promise<UpdateStatus>;
+  updaterInstall: () => Promise<boolean>;
+
   // Bookmarks
   bookmarksList: () => Promise<BookmarkItem[]>;
   bookmarksAdd: (item: { url: string; title: string; favicon?: string | null; folder?: string }) => Promise<BookmarkItem>;
@@ -537,4 +569,5 @@ export interface ChromeGlassAPI {
   onPasswordsUpdated: (cb: () => void) => () => void;
   onProfileChanged: (cb: (data: { profiles: BrowserProfile[]; activeProfileId: string }) => void) => () => void;
   onExtensionsUpdated: (cb: (extensions: InstalledExtension[]) => void) => () => void;
+  onUpdaterStatus: (cb: (status: UpdateStatus) => void) => () => void;
 }

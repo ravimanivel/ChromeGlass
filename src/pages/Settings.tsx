@@ -33,11 +33,13 @@ import {
   TransparencyDiagnostics,
   TransparencyMode,
   TransparencySettings,
+  UpdateStatus,
 } from '../../shared/types';
 
 interface SettingsPageProps {
   settings: BrowserSettings;
   diagnostics: TransparencyDiagnostics | null;
+  updateStatus: UpdateStatus | null;
   profiles: BrowserProfile[];
   activeProfileId: string;
   transparencyQuantity: number;
@@ -86,6 +88,7 @@ const ACCENT_SWATCHES = ['#60a5fa', '#a78bfa', '#34d399', '#f472b6', '#fbbf24', 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   settings,
   diagnostics,
+  updateStatus,
   profiles,
   activeProfileId,
   transparencyQuantity,
@@ -920,14 +923,135 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </section>
           )}
 
-          {/* 13. About Chrome Glass */}
+          {/* 13. About Chrome Glass & Updates */}
           {activeSection === 'about' && (
             <section className="section-block glass-panel">
-              <h2 className="section-heading">About Chrome Glass</h2>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>Chrome Glass v1.0.0</div>
-              <div style={{ fontSize: 13, color: 'var(--cg-text-secondary)' }}>
-                Full-Featured Transparent Chromium Browser for Windows 11
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <h2 className="section-heading">About Chrome Glass</h2>
+                  <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>
+                    Chrome Glass v{updateStatus?.currentVersion || '1.1.0'}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--cg-text-secondary)', marginTop: 2 }}>
+                    Full-Featured Transparent Chromium Browser for Windows 11
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {updateStatus?.phase === 'downloaded' ? (
+                    <button
+                      type="button"
+                      className="cg-btn primary"
+                      onClick={() => window.chromeGlass.updaterInstall()}
+                    >
+                      <Download size={13} />
+                      Restart & Install v{updateStatus.latestVersion}
+                    </button>
+                  ) : updateStatus?.phase === 'available' ? (
+                    <button
+                      type="button"
+                      className="cg-btn primary"
+                      onClick={() => window.chromeGlass.updaterDownload()}
+                    >
+                      <Download size={13} />
+                      Download Update v{updateStatus.latestVersion}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cg-btn primary"
+                      disabled={updateStatus?.phase === 'checking' || updateStatus?.phase === 'downloading'}
+                      onClick={() => window.chromeGlass.updaterCheck()}
+                    >
+                      <RotateCcw size={13} />
+                      {updateStatus?.phase === 'checking' ? 'Checking…' : 'Check for Updates'}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {/* Live Update Status Box */}
+              {updateStatus && updateStatus.phase !== 'idle' && (
+                <div className="diag-item" style={{ padding: 12, gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span className="diag-key">Update Status</span>
+                    <span className={`badge ${updateStatus.phase === 'up-to-date' || updateStatus.phase === 'downloaded' ? 'ok' : ''}`}>
+                      {updateStatus.phase === 'checking'
+                        ? 'Checking GitHub Releases…'
+                        : updateStatus.phase === 'up-to-date'
+                        ? `Up to date (v${updateStatus.currentVersion})`
+                        : updateStatus.phase === 'available'
+                        ? `New version available: v${updateStatus.latestVersion}`
+                        : updateStatus.phase === 'downloading'
+                        ? `Downloading update… ${updateStatus.downloadProgress ?? 0}%`
+                        : updateStatus.phase === 'downloaded'
+                        ? `Ready to install v${updateStatus.latestVersion}`
+                        : 'Check failed'}
+                    </span>
+                  </div>
+
+                  {updateStatus.phase === 'downloading' && (
+                    <div className="dl-progress-track">
+                      <div
+                        className="dl-progress-fill"
+                        style={{ width: `${updateStatus.downloadProgress ?? 0}%` }}
+                      />
+                    </div>
+                  )}
+
+                  {updateStatus.error && (
+                    <div style={{ fontSize: 12, color: '#fca5a5' }}>{updateStatus.error}</div>
+                  )}
+
+                  {updateStatus.releaseNotes && (updateStatus.phase === 'available' || updateStatus.phase === 'downloaded') && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--cg-text-secondary)',
+                        whiteSpace: 'pre-wrap',
+                        maxHeight: 140,
+                        overflowY: 'auto',
+                        marginTop: 4,
+                      }}
+                    >
+                      {updateStatus.releaseNotes}
+                    </div>
+                  )}
+
+                  {updateStatus.releaseUrl && (
+                    <div>
+                      <button
+                        type="button"
+                        className="cg-btn"
+                        style={{ marginTop: 4 }}
+                        onClick={() => onNavigate(updateStatus.releaseUrl!)}
+                      >
+                        <ExternalLink size={12} />
+                        View Release on GitHub
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="control-row">
+                <div className="control-label">
+                  <span>Automatically check for minor updates on startup</span>
+                  <span className="control-desc">
+                    Checks GitHub Releases (ravimanivel/ChromeGlass) in the background
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`toggle-switch ${settings.autoCheckUpdates ? 'on' : ''}`}
+                  onClick={() =>
+                    onUpdateSettings({ autoCheckUpdates: !settings.autoCheckUpdates })
+                  }
+                >
+                  <span className="toggle-knob" />
+                </button>
+              </div>
+
               {diagnostics && (
                 <div className="diag-grid" style={{ marginTop: 8 }}>
                   <div className="diag-item">
