@@ -16,6 +16,7 @@ import {
 import { DataStore } from '../store/DataStore';
 import { SecurityManager } from '../security/SecurityManager';
 import { AutocompleteManager } from './AutocompleteManager';
+import { BrowserImportManager } from './BrowserImportManager';
 import { DownloadManager } from './DownloadManager';
 import { ExtensionManager } from './ExtensionManager';
 import { NavigationManager } from './NavigationManager';
@@ -39,6 +40,7 @@ export class BrowserManager {
   private passwords: PasswordManager;
   private extensions: ExtensionManager;
   private autocomplete: AutocompleteManager;
+  private browserImporter: BrowserImportManager;
   private tabs: TabManager;
   private activeWebSession: Session | null = null;
   private ipcRegistered = false;
@@ -94,6 +96,7 @@ export class BrowserManager {
     });
 
     this.autocomplete = new AutocompleteManager(this.store, () => this.tabs.getState().tabs);
+    this.browserImporter = new BrowserImportManager(this.store);
   }
 
   private getActiveWebSession(): Session {
@@ -168,6 +171,9 @@ export class BrowserManager {
 
     const win = new BrowserWindow(winOptions);
     this.mainWindow = win;
+
+    // Ensure main window session also tracks downloads (e.g. CSV/HTML/JSON exports)
+    this.downloads.attachToSession(win.webContents.session);
 
     this.security.hardenAppRenderer(win.webContents);
     this.transparency.attachWindowLifecycleGuards(win, () => this.store.getSettings());
@@ -607,6 +613,11 @@ export class BrowserManager {
       }
       return res;
     });
+
+    handle('import:detect-browsers', () => this.browserImporter.detectInstalledBrowsers());
+    handle('import:from-browser', (sourceId: string) =>
+      this.browserImporter.importFromSource(sourceId)
+    );
 
     // Bookmarks
     handle('bookmarks:list', () => this.store.getBookmarks());

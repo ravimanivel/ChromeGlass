@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Edit3, Folder, Plus, Search, Star, Trash2, Upload, Check, X } from 'lucide-react';
-import { BookmarkItem } from '../../shared/types';
+import { BookmarkItem, DetectedBrowserSource } from '../../shared/types';
 
 interface BookmarksProps {
   bookmarks: BookmarkItem[];
@@ -22,9 +22,14 @@ export const Bookmarks: React.FC<BookmarksProps> = ({
   const [editTitle, setEditTitle] = useState('');
   const [editUrl, setEditUrl] = useState('');
   const [editFolder, setEditFolder] = useState('');
+  const [detectedBrowsers, setDetectedBrowsers] = useState<DetectedBrowserSource[]>([]);
   const [status, setStatus] = useState<string | null>(null);
 
   const importRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    window.chromeGlass.importDetectBrowsers().then(setDetectedBrowsers).catch(() => {});
+  }, []);
 
   const folders = useMemo(() => {
     const set = new Set<string>(['Bookmarks Bar']);
@@ -114,6 +119,30 @@ export const Bookmarks: React.FC<BookmarksProps> = ({
         </div>
 
         {status && <div className="pwm-toast glass-panel">{status}</div>}
+
+        {/* One-Click Auto-Import from Chrome / Edge / Brave */}
+        {detectedBrowsers.length > 0 && (
+          <div className="section-block glass-panel" style={{ gap: 10 }}>
+            <span className="section-heading">Auto-Detected Browsers (1-Click Import)</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {detectedBrowsers.map((src) => (
+                <button
+                  key={src.id}
+                  type="button"
+                  className="cg-btn primary"
+                  onClick={async () => {
+                    const res = await window.chromeGlass.importFromBrowser(src.id);
+                    onRefreshBookmarks();
+                    setStatus(`Imported ${res.imported} bookmarks from ${res.browserName}`);
+                  }}
+                >
+                  <Download size={13} />
+                  Import from {src.browserName} ({src.profileName} • {src.bookmarkCount})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Add Bookmark Form */}
         <form

@@ -107,6 +107,8 @@ const api: ChromeGlassAPI = {
   systemResetSettings: () => ipcRenderer.invoke('system:reset-settings'),
   systemExportBackup: () => ipcRenderer.invoke('system:export-backup'),
   systemImportBackup: (jsonText: string) => ipcRenderer.invoke('system:import-backup', jsonText),
+  importDetectBrowsers: () => ipcRenderer.invoke('import:detect-browsers'),
+  importFromBrowser: (sourceId: string) => ipcRenderer.invoke('import:from-browser', sourceId),
 
   // Bookmarks
   bookmarksList: () => ipcRenderer.invoke('bookmarks:list'),

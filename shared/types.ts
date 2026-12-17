@@ -174,6 +174,14 @@ export interface ClearBrowsingDataOptions {
   downloads: boolean;
 }
 
+export interface DetectedBrowserSource {
+  id: string;
+  browserName: string;
+  profileName: string;
+  bookmarksPath: string;
+  bookmarkCount: number;
+}
+
 export interface HistoryItem {
   id: string;
   url: string;
@@ -462,8 +470,11 @@ export interface ChromeGlassAPI {
   systemChooseDownloadFolder: () => Promise<string | null>;
   systemOpenDefaultBrowserSettings: () => Promise<void>;
   systemResetSettings: () => Promise<BrowserSettings>;
+  // System & Backup
   systemExportBackup: () => Promise<string>;
   systemImportBackup: (jsonText: string) => Promise<{ ok: boolean; error?: string }>;
+  importDetectBrowsers: () => Promise<DetectedBrowserSource[]>;
+  importFromBrowser: (sourceId: string) => Promise<{ imported: number; browserName: string }>;
 
   // Bookmarks
   bookmarksList: () => Promise<BookmarkItem[]>;

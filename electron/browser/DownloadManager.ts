@@ -1,7 +1,50 @@
+import fs from 'fs';
 import path from 'path';
 import { app, DownloadItem as ElectronDownloadItem, Notification, Session, shell } from 'electron';
 import { DownloadItem } from '../../shared/types';
 import { DataStore } from '../store/DataStore';
+
+function sanitizeFilename(raw: string): string {
+  const cleaned = (raw || 'download')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .replace(/^\.+$/, 'download')
+    .trim();
+  return cleaned || 'download';
+}
+
+function getUniqueSavePath(dir: string, filename: string): string {
+  const safeName = sanitizeFilename(filename);
+  const ext = path.extname(safeName);
+  const base = ext ? safeName.slice(0, -ext.length) : safeName;
+  let candidate = path.join(dir, safeName);
+  let counter = 1;
+  while (fs.existsSync(candidate) && counter < 999) {
+    candidate = path.join(dir, `${base} (${counter})${ext}`);
+    counter++;
+  }
+  return candidate;
+}
+
+function resolveDownloadsDir(preferredPath?: string): string {
+  const fallback = app.getPath('downloads');
+  const target = preferredPath && preferredPath.trim() ? preferredPath.trim() : fallback;
+  try {
+    if (!fs.existsSync(target)) {
+      fs.mkdirSync(target, { recursive: true });
+    }
+    fs.accessSync(target, fs.constants.W_OK);
+    return target;
+  } catch {
+    try {
+      if (!fs.existsSync(fallback)) {
+        fs.mkdirSync(fallback, { recursive: true });
+      }
+    } catch {
+      // Ignore
+    }
+    return fallback;
+  }
+}
 
 export class DownloadManager {
   private store: DataStore;
@@ -21,11 +64,16 @@ export class DownloadManager {
     ses.on('will-download', (_event, item) => {
       const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const settings = this.store.getSettings();
-      const downloadsDir = settings.downloadPath || app.getPath('downloads');
-      const filename = item.getFilename();
-      const savePath = path.join(downloadsDir, filename);
+      const downloadsDir = resolveDownloadsDir(settings.downloadPath);
+      const rawFilename = item.getFilename() || 'download';
+      const savePath = getUniqueSavePath(downloadsDir, rawFilename);
+      const filename = path.basename(savePath);
       if (!settings.askWhereToSave) {
-        item.setSavePath(savePath);
+        try {
+          item.setSavePath(savePath);
+        } catch (err) {
+          console.error('[DownloadManager] Failed to set save path:', err);
+        }
       }
 
       this.activeDownloads.set(id, item);

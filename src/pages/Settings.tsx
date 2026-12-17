@@ -22,6 +22,7 @@ import {
   BrowserProfile,
   BrowserSettings,
   ClearDataTimeRange,
+  DetectedBrowserSource,
   INTERNAL_URLS,
   PermissionRecord,
   SEARCH_ENGINES,
@@ -103,6 +104,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [clearCookies, setClearCookies] = useState(false);
   const [clearCache, setClearCache] = useState(true);
   const [clearDownloads, setClearDownloads] = useState(false);
+  const [detectedBrowsers, setDetectedBrowsers] = useState<DetectedBrowserSource[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const importBackupRef = useRef<HTMLInputElement | null>(null);
@@ -112,8 +114,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setPermissions(list);
   };
 
+  const loadDetectedBrowsers = async () => {
+    const list = await window.chromeGlass.importDetectBrowsers();
+    setDetectedBrowsers(list);
+  };
+
   useEffect(() => {
     loadPermissions();
+    loadDetectedBrowsers();
   }, []);
 
   const flash = (msg: string) => {
@@ -230,8 +238,47 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   Chrome Glass supports standard Google OAuth login, persistent sessions, and multiple Google accounts
                   across Gmail, Drive, Docs, Sheets, Meet, Calendar, Photos, YouTube, and Maps. Official Google Chrome
                   Sync and proprietary Safe Browsing APIs are restricted by Google to official Chrome builds and are not
-                  faked here — use Profile Backup/Restore and CSV/HTML export instead.
+                  faked here — use Browser Import, Profile Backup/Restore, and CSV/HTML export instead.
                 </span>
+              </div>
+
+              {/* Automatic Import from Chrome / Edge / Brave / Vivaldi / Opera */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span className="section-heading">Import Bookmarks from Installed Browsers</span>
+                  <button type="button" className="cg-btn" onClick={loadDetectedBrowsers}>
+                    Scan Browsers
+                  </button>
+                </div>
+                {detectedBrowsers.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--cg-text-muted)' }}>
+                    No local Chrome, Edge, Brave, Vivaldi, or Opera bookmark profiles detected. You can also import Chrome HTML bookmarks or CSV passwords manually.
+                  </div>
+                ) : (
+                  detectedBrowsers.map((src) => (
+                    <div key={src.id} className="list-row">
+                      <div className="list-row-text">
+                        <span className="list-row-title">
+                          {src.browserName} — {src.profileName}
+                        </span>
+                        <span className="list-row-url">
+                          {src.bookmarkCount} bookmark{src.bookmarkCount === 1 ? '' : 's'} detected
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="cg-btn primary"
+                        onClick={async () => {
+                          const res = await window.chromeGlass.importFromBrowser(src.id);
+                          flash(`Imported ${res.imported} bookmarks from ${res.browserName}`);
+                        }}
+                      >
+                        <Download size={13} />
+                        Import
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </section>
           )}

@@ -222,12 +222,16 @@ export class TabManager {
   }
 
   public retryDownloadUrl(url: string): void {
+    const ses = this.getWebSession();
+    this.downloads.attachToSession(ses);
     const tab = this.getActiveTab();
     if (tab?.view && !tab.view.webContents.isDestroyed()) {
       tab.view.webContents.downloadURL(url);
-    } else if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-      this.mainWindow.webContents.downloadURL(url);
+      return;
     }
+    // Fallback when active tab is an internal page (e.g. chrome-glass://downloads):
+    // download directly on the active profile session so will-download fires reliably!
+    ses.downloadURL(url);
   }
 
   private cleanupUnusedGroups(): void {
