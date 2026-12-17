@@ -1,8 +1,9 @@
 {
   "name": "chrome-glass",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Chrome Glass - Transparent Chromium Browser for Windows",
   "author": "Chrome Glass Team",
+  "repository": "https://github.com/ravimanivel/ChromeGlass",
   "license": "MIT",
   "main": "dist-electron/electron/main.js",
   "scripts": {

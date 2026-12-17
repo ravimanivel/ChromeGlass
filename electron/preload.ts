@@ -16,6 +16,7 @@ import {
   TabInfo,
   TransparencyMode,
   TransparencySettings,
+  UpdateStatus,
   WindowStateInfo,
 } from '../shared/types';
 
@@ -110,6 +111,12 @@ const api: ChromeGlassAPI = {
   importDetectBrowsers: () => ipcRenderer.invoke('import:detect-browsers'),
   importFromBrowser: (sourceId: string) => ipcRenderer.invoke('import:from-browser', sourceId),
 
+  // Updates
+  updaterGetStatus: () => ipcRenderer.invoke('updater:get-status'),
+  updaterCheck: () => ipcRenderer.invoke('updater:check'),
+  updaterDownload: () => ipcRenderer.invoke('updater:download'),
+  updaterInstall: () => ipcRenderer.invoke('updater:install'),
+
   // Bookmarks
   bookmarksList: () => ipcRenderer.invoke('bookmarks:list'),
   bookmarksAdd: (item: { url: string; title: string; favicon?: string | null; folder?: string }) =>
@@ -182,6 +189,7 @@ const api: ChromeGlassAPI = {
     subscribe('profile:changed', cb),
   onExtensionsUpdated: (cb: (extensions: InstalledExtension[]) => void) =>
     subscribe('extensions:updated', cb),
+  onUpdaterStatus: (cb: (status: UpdateStatus) => void) => subscribe('updater:status', cb),
 };
 
 contextBridge.exposeInMainWorld('chromeGlass', api);

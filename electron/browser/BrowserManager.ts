@@ -26,6 +26,7 @@ import { GUEST_PROFILE_ID, ProfileManager } from './ProfileManager';
 import { SessionManager } from './SessionManager';
 import { TabManager } from './TabManager';
 import { TransparencyEngine } from './TransparencyEngine';
+import { UpdateManager } from './UpdateManager';
 
 export class BrowserManager {
   private mainWindow: BrowserWindow | null = null;
@@ -41,6 +42,7 @@ export class BrowserManager {
   private extensions: ExtensionManager;
   private autocomplete: AutocompleteManager;
   private browserImporter: BrowserImportManager;
+  private updater: UpdateManager;
   private tabs: TabManager;
   private activeWebSession: Session | null = null;
   private ipcRegistered = false;
@@ -97,6 +99,9 @@ export class BrowserManager {
 
     this.autocomplete = new AutocompleteManager(this.store, () => this.tabs.getState().tabs);
     this.browserImporter = new BrowserImportManager(this.store);
+    this.updater = new UpdateManager((status) => {
+      this.sendToRenderer('updater:status', status);
+    });
   }
 
   private getActiveWebSession(): Session {
@@ -112,6 +117,13 @@ export class BrowserManager {
     await this.createMainWindow();
     await this.extensions.loadPersistedExtensions();
     this.openInitialTabs();
+
+    // Silent background check for minor updates 6 seconds after startup
+    setTimeout(() => {
+      if (this.store.getSettings().autoCheckUpdates) {
+        this.updater.checkForUpdates().catch(() => {});
+      }
+    }, 6_000);
   }
 
   private async switchActiveProfile(profileId: string): Promise<void> {
@@ -618,6 +630,12 @@ export class BrowserManager {
     handle('import:from-browser', (sourceId: string) =>
       this.browserImporter.importFromSource(sourceId)
     );
+
+    // In-App Updater (GitHub Releases)
+    handle('updater:get-status', () => this.updater.getStatus());
+    handle('updater:check', () => this.updater.checkForUpdates());
+    handle('updater:download', () => this.updater.downloadUpdate());
+    handle('updater:install', () => this.updater.installDownloadedUpdate());
 
     // Bookmarks
     handle('bookmarks:list', () => this.store.getBookmarks());
