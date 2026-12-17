@@ -1,0 +1,51 @@
+:root {
+  --cg-accent: #60a5fa;
+  --cg-toolbar-opacity: 0.28;
+  --cg-glass-blur: 22px;
+  --cg-radius-window: 12px;
+  --cg-radius-md: 10px;
+  --cg-radius-sm: 7px;
+  --cg-radius-pill: 999px;
+  --cg-font-sans: 'Segoe UI', 'Segoe UI Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --cg-font-mono: 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* Dark Glass Theme (Default) */
+[data-theme='dark'] {
+  --cg-text-primary: rgba(255, 255, 255, 0.96);
+  --cg-text-secondary: rgba(255, 255, 255, 0.78);
+  --cg-text-muted: rgba(255, 255, 255, 0.56);
+  --cg-surface-rgb: 14, 18, 28;
+  --cg-surface-elevated-rgb: 22, 28, 42;
+  --cg-hover-bg: rgba(255, 255, 255, 0.1);
+  --cg-active-bg: rgba(255, 255, 255, 0.16);
+  --cg-border: rgba(255, 255, 255, 0.14);
+  --cg-border-strong: rgba(255, 255, 255, 0.24);
+  --cg-input-bg: rgba(0, 0, 0, 0.24);
+  --cg-input-focus-bg: rgba(0, 0, 0, 0.36);
+  --cg-tab-active-bg: rgba(255, 255, 255, 0.16);
+  --cg-tab-hover-bg: rgba(255, 255, 255, 0.08);
+  --cg-incognito-tint: rgba(139, 92, 246, 0.24);
+  --cg-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --cg-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* Light Glass Theme */
+[data-theme='light'] {
+  --cg-text-primary: rgba(15, 23, 42, 0.96);
+  --cg-text-secondary: rgba(15, 23, 42, 0.76);
+  --cg-text-muted: rgba(15, 23, 42, 0.56);
+  --cg-surface-rgb: 245, 248, 255;
+  --cg-surface-elevated-rgb: 255, 255, 255;
+  --cg-hover-bg: rgba(15, 23, 42, 0.07);
+  --cg-active-bg: rgba(15, 23, 42, 0.12);
+  --cg-border: rgba(15, 23, 42, 0.12);
+  --cg-border-strong: rgba(15, 23, 42, 0.22);
+  --cg-input-bg: rgba(255, 255, 255, 0.42);
+  --cg-input-focus-bg: rgba(255, 255, 255, 0.66);
+  --cg-tab-active-bg: rgba(255, 255, 255, 0.55);
+  --cg-tab-hover-bg: rgba(255, 255, 255, 0.25);
+  --cg-incognito-tint: rgba(124, 58, 237, 0.16);
+  --cg-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+  --cg-text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+}

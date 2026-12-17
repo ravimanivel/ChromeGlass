@@ -1,0 +1,124 @@
+/* True Transparent Shell Foundation — Native Chromium / Windows DirectWrite Font Sharpness */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  background-color: transparent !important;
+  font-family: var(--cg-font-sans);
+  color: var(--cg-text-primary);
+  text-rendering: optimizeLegibility;
+  user-select: none;
+}
+
+/* Layer 2: Browser Chrome Glass Surface — backdrop-filter isolated on ::before so text & icons stay razor-sharp */
+.glass-chrome {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-bottom: 1px solid var(--cg-border);
+}
+
+.glass-chrome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(var(--cg-surface-rgb), var(--cg-toolbar-opacity));
+  backdrop-filter: blur(var(--cg-glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--cg-glass-blur)) saturate(140%);
+}
+
+.glass-sidebar {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-right: 1px solid var(--cg-border);
+}
+
+.glass-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(var(--cg-surface-rgb), var(--cg-toolbar-opacity));
+  backdrop-filter: blur(var(--cg-glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--cg-glass-blur)) saturate(140%);
+}
+
+/* Panels & Popovers: high-contrast translucent surface without blurring child text */
+.glass-panel {
+  background: rgba(var(--cg-surface-elevated-rgb), clamp(0.76, calc(var(--cg-toolbar-opacity) + 0.44), 0.96));
+  border: 1px solid var(--cg-border);
+  box-shadow: var(--cg-shadow);
+}
+
+.glass-subtle {
+  background: rgba(var(--cg-surface-rgb), clamp(0.28, calc(var(--cg-toolbar-opacity) * 0.85), 0.65));
+  border: 1px solid var(--cg-border);
+}
+
+/* Preserve sharp native Segoe UI text without ghosting/doubling shadows */
+.glass-text {
+  text-shadow: none;
+}
+
+/* Subtle readability shadow ONLY for large New Tab clock over desktop wallpaper */
+.newtab-clock.glass-text {
+  text-shadow: var(--cg-text-shadow);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cg-border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cg-text-muted);
+}
+
+/* Custom range slider */
+.cg-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cg-border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.cg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cg-accent);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
